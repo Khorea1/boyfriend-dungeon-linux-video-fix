@@ -1,0 +1,2 @@
+# UnityPy is intentionally kept within the same minor API series.
+UnityPy>=1.25.0,<1.26.0
