@@ -8,6 +8,7 @@ It never patches any other VideoClip or game file.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import hashlib
 import json
 import os
@@ -227,10 +228,20 @@ def validate_bundle(
     print(f"Validated {len(expected)} VideoClips in the output bundle.")
 
 
+def require_matching_backup(src: Path, backup: Path) -> None:
+    if not backup.is_file() or not backup.stat().st_size:
+        raise PatchError(f"Existing backup is invalid: {backup}")
+    if not filecmp.cmp(src, backup, shallow=False):
+        raise PatchError(
+            f"Existing backup differs from the bundle about to be patched: {backup}. "
+            "Verify the installed bundle is stock, then move the old backup aside "
+            "before reapplying. No bundle was replaced."
+        )
+
+
 def create_backup(src: Path, backup: Path) -> None:
     if backup.exists():
-        if not backup.is_file() or not backup.stat().st_size:
-            raise PatchError(f"Existing backup is invalid: {backup}")
+        require_matching_backup(src, backup)
         print(f"Existing backup preserved (not overwritten): {backup.name}")
         return
     # A hard link publishes the backup without overwriting one that another
@@ -245,7 +256,8 @@ def create_backup(src: Path, backup: Path) -> None:
         try:
             os.link(staging, backup)
         except FileExistsError:
-            print(f"Backup appeared during operation; preserving: {backup.name}")
+            require_matching_backup(staging, backup)
+            print(f"Matching backup appeared during operation; preserving: {backup.name}")
         except OSError:
             # exFAT/FAT and some FUSE or network mounts reject hard links.
             # Publish the verified copy with an exclusive create instead.
@@ -254,7 +266,8 @@ def create_backup(src: Path, backup: Path) -> None:
                     handle.write(staging.read_bytes())
                 shutil.copymode(staging, backup)
             except FileExistsError:
-                print(f"Backup appeared during operation; preserving: {backup.name}")
+                require_matching_backup(staging, backup)
+                print(f"Matching backup appeared during operation; preserving: {backup.name}")
             except OSError:
                 backup.unlink(missing_ok=True)
                 raise

@@ -49,7 +49,7 @@ Close the game, then run:
 .venv/bin/python fix_videos.py --game-dir "/full/path/to/Boyfriend Dungeon" --restore
 ```
 
-The script keeps the backup named `video-transformations_assets_all.bundle.bak` in the same directory as the original bundle. It never overwrites an existing backup. If a `.bak` file already existed before the patch, check its contents before treating it as a pristine copy.
+The script keeps the backup named `video-transformations_assets_all.bundle.bak` in the same directory as the original bundle. It never overwrites an existing backup. If a `.bak` already exists, `--apply` refuses to replace the installed bundle when the backup differs. After a game update or repair, verify the installed bundle is stock before moving the old backup aside and reapplying. Do not use `--restore` if you cannot establish that the backup belongs to the installed build.
 
 A game update or Steam file-integrity verification may restore the official bundle and remove the fix.
 
